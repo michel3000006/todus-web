@@ -113,7 +113,6 @@ export default function CreateGroupModal({ onClose, onCreated }: CreateGroupModa
             value={membersRaw}
             onChange={event => setMembersRaw(event.target.value)}
             disabled={mutation.isPending}
-            placeholder="5356666666, 5357777777@im.todus.cu"
           />
           <p className="text-[12px] text-[var(--muted)]">
             Teléfonos o JIDs separados por comas o líneas.

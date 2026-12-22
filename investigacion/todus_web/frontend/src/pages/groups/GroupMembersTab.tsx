@@ -118,7 +118,6 @@ function AddMembersModal({
             value={raw}
             onChange={event => setRaw(event.target.value)}
             disabled={mutation.isPending}
-            placeholder="5356666666, 5357777777@im.todus.cu"
           />
           <p className="text-[12px] text-[var(--muted)]">
             Teléfonos o JIDs separados por comas o líneas.

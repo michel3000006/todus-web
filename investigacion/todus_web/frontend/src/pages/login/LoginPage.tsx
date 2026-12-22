@@ -114,7 +114,6 @@ export function LoginPage() {
             inputMode="numeric"
             autoComplete="tel"
             leading={<span className="text-[13px]">+53</span>}
-            placeholder="5555 5555"
             maxLength={12}
             disabled={pending}
           />

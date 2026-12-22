@@ -129,7 +129,6 @@ export default function StartChatModal({ onClose, onStart }: StartChatModalProps
             setPhoneInput(event.target.value);
             resetPreview();
           }}
-          placeholder="5358799457"
           hint="Escribe los 8 dígitos o el número completo con el código 53."
           inputMode="tel"
           autoComplete="tel"

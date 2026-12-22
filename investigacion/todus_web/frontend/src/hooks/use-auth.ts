@@ -65,10 +65,19 @@ export function useLogin(): {
     setPending(true);
     try {
       const response = await authApi.login(input);
+      let me: Awaited<ReturnType<typeof authApi.me>> | null = null;
+      try {
+        me = await authApi.me();
+      } catch (error) {
+        logger.warn('No se pudo consultar el estado de sesión tras el login', {
+          code: isApiError(error) ? error.code : 'UNKNOWN',
+        });
+      }
       setAuth({
-        account: response.account,
-        csrf: response.csrf_token,
-        features: response.features,
+        account: me?.account ?? response.account,
+        csrf: me?.csrf_token ?? response.csrf_token,
+        features: me?.features ?? response.features,
+        session: me?.session ?? null,
       });
 
       // Persistencia local no bloqueante: si IndexedDB falla, la sesión ya está abierta.
