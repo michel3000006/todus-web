@@ -45,7 +45,7 @@ export function Avatar({ name, jid, url, size = 40, className }: AvatarProps) {
         decoding="async"
         referrerPolicy="no-referrer"
         onError={() => setFailed(true)}
-        className={`shrink-0 rounded-full object-cover ${className ?? ''}`}
+        className={`shrink-0 cursor-zoom-in rounded-full object-cover ${className ?? ''}`}
         style={{ width: size, height: size }}
       />
     );

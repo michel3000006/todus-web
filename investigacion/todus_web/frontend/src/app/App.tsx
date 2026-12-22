@@ -6,6 +6,7 @@ import { useSessionBootstrap } from '@/hooks/use-auth';
 import { useTheme } from '@/hooks/use-theme';
 import { useSessionStore } from '@/stores/session';
 import { Toaster } from '@/components/ui/toaster';
+import { ImageLightbox } from '@/components/ui/image-lightbox';
 import { PwaUpdatePrompt } from '@/components/feedback/pwa-update';
 import { ErrorBoundary } from './error-boundary';
 import { Splash } from './guards';
@@ -58,6 +59,7 @@ export function App() {
           <>
             <RouterProvider router={router} />
             <Toaster />
+            <ImageLightbox />
             <PwaUpdatePrompt />
           </>
         ) : (
