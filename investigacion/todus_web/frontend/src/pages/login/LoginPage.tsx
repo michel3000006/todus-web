@@ -46,7 +46,7 @@ export function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
 
-  // Prellena el teléfono recordado (5355555555 → 55555555) sin pisar lo que el usuario ya escribió.
+  // Prellena el teléfono recordado sin pisar lo que el usuario ya escribió.
   useEffect(() => {
     if (!phoneHint) return;
     const digits = phoneHint.replace(/\D/g, '');
@@ -112,7 +112,7 @@ export function LoginPage() {
             value={phone}
             onChange={event => setPhone(event.target.value)}
             inputMode="numeric"
-            autoComplete="tel"
+            autoComplete="off"
             leading={<span className="text-[13px]">+53</span>}
             maxLength={12}
             disabled={pending}

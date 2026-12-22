@@ -117,6 +117,7 @@ function AddMembersModal({
             className="td-input min-h-24 resize-y"
             value={raw}
             onChange={event => setRaw(event.target.value)}
+            autoComplete="off"
             disabled={mutation.isPending}
           />
           <p className="text-[12px] text-[var(--muted)]">

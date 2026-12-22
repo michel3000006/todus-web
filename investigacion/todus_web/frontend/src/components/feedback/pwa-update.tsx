@@ -3,14 +3,20 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import { Button } from '@/components/ui/button';
 
 /**
- * Aviso de nueva versión del service worker.
- * `skipWaiting` solo se envía cuando el usuario pulsa “Actualizar”.
+ * Mantiene el service worker actualizado y recarga la app cuando hay una
+ * versión nueva, para no seguir sirviendo assets antiguos desde la caché PWA.
  */
 export function PwaUpdatePrompt() {
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW({
+    onRegisteredSW(_swUrl, registration) {
+      if (!registration) return;
+      window.setInterval(() => {
+        void registration.update();
+      }, 60_000);
+    },
     onRegisterError(error) {
       console.error('No se pudo registrar el service worker', error);
     },

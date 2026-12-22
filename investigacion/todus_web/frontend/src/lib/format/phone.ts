@@ -15,7 +15,7 @@ export function isValidPhone(raw: string): boolean {
   return normalizePhone(raw) !== null;
 }
 
-/** Formato visible: +53 5555 5555 */
+/** Formato visible: código de país y número local agrupados. */
 export function formatPhone(phone: string): string {
   const digits = phone.replace(/\D/g, '');
   const local = digits.startsWith('53') && digits.length === 10 ? digits.slice(2) : digits;

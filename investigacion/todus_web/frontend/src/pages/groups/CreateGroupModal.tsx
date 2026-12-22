@@ -112,6 +112,7 @@ export default function CreateGroupModal({ onClose, onCreated }: CreateGroupModa
             className="td-input min-h-20 resize-y"
             value={membersRaw}
             onChange={event => setMembersRaw(event.target.value)}
+            autoComplete="off"
             disabled={mutation.isPending}
           />
           <p className="text-[12px] text-[var(--muted)]">

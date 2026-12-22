@@ -149,6 +149,7 @@ export default function BlocksPage() {
               <div className="flex gap-2">
                 <input
                   type="text"
+                  autoComplete="off"
                   placeholder="JID o teléfono"
                   value={newBlockJid}
                   onChange={(e) => setNewBlockJid(e.target.value)}

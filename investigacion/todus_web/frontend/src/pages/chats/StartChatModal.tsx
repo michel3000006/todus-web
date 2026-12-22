@@ -131,7 +131,7 @@ export default function StartChatModal({ onClose, onStart }: StartChatModalProps
           }}
           hint="Escribe los 8 dígitos o el número completo con el código 53."
           inputMode="tel"
-          autoComplete="tel"
+          autoComplete="off"
           maxLength={32}
           disabled={loading}
           required
