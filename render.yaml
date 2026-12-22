@@ -46,7 +46,6 @@ services:
   - type: web
     name: todus-web
     runtime: static
-    plan: free
     rootDir: investigacion/todus_web/frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
