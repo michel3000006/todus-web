@@ -1,0 +1,119 @@
+@import 'tailwindcss';
+
+/* Modo oscuro por clase en <html>, no solo por preferencia del sistema. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-content: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-strong: var(--primary-strong);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+}
+
+:root {
+  --bg: #f6f8fb;
+  --surface: #ffffff;
+  --surface-2: #eef3f9;
+  --text: #0f172a;
+  --muted: #5b6b82;
+  --border: #dbe4ef;
+  --primary: #0e7490;
+  --primary-strong: #155e75;
+  --danger: #b91c1c;
+  --success: #15803d;
+  --warning: #b45309;
+  --bubble-in: #ffffff;
+  --bubble-out: #d9f5fb;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0b1220;
+  --surface: #111a2b;
+  --surface-2: #17233a;
+  --text: #e8eef7;
+  --muted: #94a3b8;
+  --border: #22314a;
+  --primary: #22d3ee;
+  --primary-strong: #06b6d4;
+  --danger: #f87171;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --bubble-in: #1b2942;
+  --bubble-out: #0e4f5e;
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--bubble-out);
+    color: var(--text);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .td-card {
+    background-color: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .td-input {
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background-color: var(--surface);
+    color: var(--text);
+    padding: 0.5rem 0.75rem;
+    font-size: 15px;
+  }
+
+  .td-input::placeholder {
+    color: var(--muted);
+  }
+
+  .td-input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}

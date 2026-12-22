@@ -1,0 +1,6 @@
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic==2.10.4
+protobuf==7.36.2
+requests==2.34.2
+itsdangerous==2.2.0

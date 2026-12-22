@@ -1,0 +1,66 @@
+services:
+  - type: web
+    name: todus-web-api
+    runtime: python
+    plan: free
+    region: ohio
+    rootDir: investigacion
+    buildCommand: python -m pip install --upgrade pip && python -m pip install -r todus_gateway/requirements.txt
+    startCommand: uvicorn todus_gateway.main:app --host 0.0.0.0 --port $PORT --workers 1 --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: PYTHONUNBUFFERED
+        value: "1"
+      - key: TODUS_WEB_PASSWORD
+        sync: false
+      - key: TODUS_WEB_SECRET
+        generateValue: true
+      - key: TODUS_WEB_ALLOWED_ORIGINS
+        value: https://todus-web.onrender.com
+      - key: TODUS_WEB_COOKIE_SECURE
+        value: "true"
+      - key: TODUS_WEB_COOKIE_SAMESITE
+        value: none
+      - key: TODUS_WEB_SESSION_DAYS
+        value: "30"
+      - key: TODUS_WEB_IDLE_MINUTES
+        value: "15"
+      - key: TODUS_WEB_MAX_EVENTS
+        value: "1000"
+      - key: TODUS_WEB_RATE_LIMIT_LOGIN
+        value: "5"
+      - key: TODUS_ALLOW_WRITE
+        value: "true"
+      - key: TODUS_HTTP_TIMEOUT
+        value: "30"
+      - key: TODUS_XMPP_TIMEOUT
+        value: "30"
+      - key: TODUS_IQ_TIMEOUT
+        value: "10"
+      - key: TODUS_CONNECT_RETRIES
+        value: "2"
+
+  - type: web
+    name: todus-web
+    runtime: static
+    plan: free
+    rootDir: investigacion/todus_web/frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_API_BASE_URL
+        value: https://todus-web-api.onrender.com
+      - key: VITE_APP_NAME
+        value: ToDus Web Personal
+      - key: VITE_ENABLE_DEV
+        value: "false"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
