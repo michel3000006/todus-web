@@ -19,7 +19,7 @@ services:
       - key: TODUS_WEB_SECRET
         generateValue: true
       - key: TODUS_WEB_ALLOWED_ORIGINS
-        value: https://todus-web.onrender.com
+        value: https://todus-web-kz3o.onrender.com
       - key: TODUS_WEB_COOKIE_SECURE
         value: "true"
       - key: TODUS_WEB_COOKIE_SAMESITE
