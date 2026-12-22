@@ -6,6 +6,7 @@ import { useLogout } from '@/hooks/use-auth';
 import { useOnline } from '@/hooks/use-online';
 import { env } from '@/lib/env';
 import { formatPhone } from '@/lib/format/phone';
+import { useRealtime } from '@/lib/realtime/use-realtime';
 import { es } from '@/locales/es';
 import { useSessionStore } from '@/stores/session';
 
@@ -15,10 +16,25 @@ export function AppHeader() {
   const logout = useLogout();
   const navigate = useNavigate();
   const online = useOnline();
+  const { isConnected } = useRealtime();
 
-  const status = session?.status ?? 'connecting';
+  const sessionStatus = session?.status ?? 'connecting';
+  const status =
+    sessionStatus === 'error'
+      ? 'error'
+      : isConnected || sessionStatus === 'connected'
+        ? 'connected'
+        : sessionStatus === 'disconnected'
+          ? 'disconnected'
+          : 'connecting';
   const statusTone =
-    status === 'connected' ? 'success' : status === 'error' ? 'danger' : 'warning';
+    status === 'connected'
+      ? 'success'
+      : status === 'error'
+        ? 'danger'
+        : status === 'disconnected'
+          ? 'neutral'
+          : 'warning';
 
   const onLogout = async () => {
     await logout();
@@ -35,7 +51,7 @@ export function AppHeader() {
             className={`h-1.5 w-1.5 rounded-full ${
               status === 'connected'
                 ? 'bg-[var(--success)]'
-                : status === 'error'
+                : status === 'error' || status === 'disconnected'
                   ? 'bg-[var(--danger)]'
                   : 'bg-[var(--warning)]'
             }`}
@@ -44,7 +60,9 @@ export function AppHeader() {
             ? es.session.connected
             : status === 'error'
               ? es.session.error
-              : es.session.connecting}
+              : status === 'disconnected'
+                ? es.session.disconnected
+                : es.session.connecting}
         </Badge>
         <Badge tone={online ? 'neutral' : 'warning'}>
           {online ? <Wifi size={12} aria-hidden="true" /> : <WifiOff size={12} aria-hidden="true" />}
