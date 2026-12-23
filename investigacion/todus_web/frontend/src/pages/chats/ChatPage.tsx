@@ -279,7 +279,7 @@ function MessageBubble({
               <Copy size={11} /> Copiar
             </button>
           ) : null}
-          {isOwn && message.state === 'failed' && onRetry && message.type === 'text' ? (
+          {isOwn && message.state === 'failed' && onRetry ? (
             <button type="button" onClick={() => onRetry(message)} className={`inline-flex items-center gap-1 text-[11px] underline underline-offset-2 ${isOwn ? 'text-white/90' : 'text-[var(--primary)]'}`}>
               <RotateCcw size={11} /> Reintentar
             </button>
@@ -325,6 +325,8 @@ export default function ChatPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [selectedPreviewUrl, setSelectedPreviewUrl] = useState<string | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const uploadAbortRef = useRef<AbortController | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const acknowledgedRef = useRef<Set<string>>(new Set());
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -537,14 +539,39 @@ export default function ChatPage() {
   const infoLine = [username ? `@${username}` : null, contactJid || null, phone].filter(Boolean).join(' · ');
 
   const handleRetry = async (message: MessageRecord) => {
-    if (!contactJid || message.direction !== 'outgoing' || message.type !== 'text') return;
+    if (!contactJid || message.direction !== 'outgoing') return;
     try {
-      await messagesRepo.save({ ...message, state: 'queued', errorCode: null, errorMessage: null });
-      await outboxRepo.save({
-        clientId: message.clientId || message.id,
-        conversationJid: contactJid,
-        payload: { kind: 'text', body: message.body ?? '', replyToId: message.replyToId ?? undefined },
-      });
+      const meta = (message.metadata ?? {}) as Record<string, unknown>;
+      const mediaDu = typeof meta.media_du === 'string' ? meta.media_du : null;
+      const mediaUrl = typeof meta.media_url === 'string' ? meta.media_url : null;
+      const isMedia = ['image', 'file', 'audio', 'voice', 'video', 'sticker'].includes(message.type);
+
+      if (message.type === 'text') {
+        await messagesRepo.save({ ...message, state: 'queued', errorCode: null, errorMessage: null });
+        await outboxRepo.save({
+          clientId: message.clientId || message.id,
+          conversationJid: contactJid,
+          payload: { kind: 'text', body: message.body ?? '', replyToId: message.replyToId ?? undefined },
+        });
+      } else if (isMedia && mediaDu && mediaUrl) {
+        await messagesRepo.save({ ...message, state: 'queued', errorCode: null, errorMessage: null });
+        await outboxRepo.save({
+          clientId: message.clientId || message.id,
+          conversationJid: contactJid,
+          payload: {
+            kind: message.type as 'image' | 'file' | 'audio' | 'voice' | 'video' | 'sticker',
+            body: message.body ?? null,
+            mediaDu,
+            mediaUrl,
+            caption: message.body ?? null,
+            replyToId: message.replyToId ?? undefined,
+          },
+        });
+      } else {
+        toast('error', 'Este mensaje no se puede reintentar automáticamente. Vuelve a adjuntarlo.');
+        return;
+      }
+
       await outboxWorker.kick();
       toast('info', 'Mensaje reencolado para reintento.');
     } catch (error) {
@@ -627,10 +654,17 @@ export default function ChatPage() {
       void draftsRepo.delete(contactJid).catch(() => undefined);
       setSending(true);
       setUploadingMedia(true);
+      setUploadProgress(0);
+      const abort = new AbortController();
+      uploadAbortRef.current = abort;
       try {
         await messagesRepo.save(message);
         const urls = await getMediaUrls(du, mediaPath, selectedFile.size, contactJid, type, true, 's3');
-        await uploadMediaFile(urls.putUrl, selectedFile, urls.headers ?? {});
+        await uploadMediaFile(urls.putUrl, selectedFile, {
+          headers: urls.headers ?? {},
+          signal: abort.signal,
+          onProgress: (percent) => setUploadProgress(percent),
+        });
 
         await messagesRepo.save({
           ...message,
@@ -658,13 +692,14 @@ export default function ChatPage() {
         clearSelectedFile();
         await outboxWorker.kick();
       } catch (error) {
+        const cancelled = error instanceof DOMException && error.name === 'AbortError';
+        const errorText = cancelled ? 'Subida cancelada.' : messageForError(error);
         logger.error('Error enviando multimedia', { error: String(error) });
-        const errorText = messageForError(error);
         try {
           await messagesRepo.save({
             ...message,
             state: 'failed',
-            errorCode: 'SEND_FAILED',
+            errorCode: cancelled ? 'UPLOAD_CANCELLED' : 'SEND_FAILED',
             errorMessage: errorText,
           });
         } catch (saveError) {
@@ -672,8 +707,10 @@ export default function ChatPage() {
             error: String(saveError),
           });
         }
-        toast('error', `No se pudo enviar el archivo: ${errorText}`);
+        toast(cancelled ? 'info' : 'error', cancelled ? errorText : `No se pudo enviar el archivo: ${errorText}`);
       } finally {
+        uploadAbortRef.current = null;
+        setUploadProgress(null);
         setUploadingMedia(false);
         setSending(false);
       }
@@ -850,21 +887,35 @@ export default function ChatPage() {
               </div>
             ) : null}
         {selectedFile ? (
-              <div className="mb-3 flex items-center gap-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-2">
-                {selectedPreviewUrl ? (
-                  <img src={selectedPreviewUrl} alt={selectedFile.name} className="h-14 w-14 rounded object-cover border border-[var(--border)]" />
-                ) : (
-                  <div className="h-14 w-14 rounded border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center text-[var(--muted)]">
-                    <FileText size={20} />
+              <div className="mb-3 rounded-lg border border-[var(--border)] bg-[var(--surface-2)] p-2">
+                <div className="flex items-center gap-3">
+                  {selectedPreviewUrl ? (
+                    <img src={selectedPreviewUrl} alt={selectedFile.name} className="h-14 w-14 rounded object-cover border border-[var(--border)]" />
+                  ) : (
+                    <div className="h-14 w-14 rounded border border-[var(--border)] bg-[var(--surface)] flex items-center justify-center text-[var(--muted)]">
+                      <FileText size={20} />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13px] font-medium">{selectedFile.name}</p>
+                    <p className="text-[12px] text-[var(--muted)]">{formatFileSize(selectedFile.size)}</p>
                   </div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-medium">{selectedFile.name}</p>
-                  <p className="text-[12px] text-[var(--muted)]">{formatFileSize(selectedFile.size)}</p>
+                  {uploadingMedia ? (
+                    <Button type="button" variant="ghost" size="sm" onClick={() => uploadAbortRef.current?.abort()} aria-label="Cancelar subida">Cancelar</Button>
+                  ) : (
+                    <Button type="button" variant="ghost" size="sm" onClick={clearSelectedFile} aria-label="Quitar archivo">
+                      <X size={16} />
+                    </Button>
+                  )}
                 </div>
-                <Button type="button" variant="ghost" size="sm" onClick={clearSelectedFile} aria-label="Quitar archivo">
-                  <X size={16} />
-                </Button>
+                {uploadProgress !== null ? (
+                  <div className="mt-2">
+                    <div className="h-1.5 overflow-hidden rounded bg-[var(--border)]">
+                      <div className="h-full bg-[var(--primary)]" style={{ width: `${uploadProgress}%` }} />
+                    </div>
+                    <p className="mt-1 text-[11px] text-[var(--muted)]">Subiendo: {uploadProgress}%</p>
+                  </div>
+                ) : null}
               </div>
             ) : null}
             <form onSubmit={handleSend} className="flex items-end gap-2">

@@ -892,3 +892,11 @@ python -m pytest todus_gateway/tests
 - **Pruebas ejecutadas y resultado:** `npx tsc --noEmit` OK. `npm run lint` OK. `npm run build` OK (PWA). `python -m py_compile` OK en routers backend modificados. Sin tests automatizados en repo (`vitest` no encuentra archivos).
 - **Bloqueos/limitaciones detectadas:** No validado funcionalmente contra ToDus/S3 real (requiere sesión y servicios activos). Outbox de media reintenta el envío del mensaje pero no re-sube el archivo si expiró la URL/precondición; falta progreso/cancelación de subida, reintento de upload y manejo de expiración. Faltan acciones completas (reenviar a otro chat, eliminar remoto, reacciones, editar), estados/recibos más detallados en UI, soporte completo de media entrante/render seguro y pruebas reales.
 - **Autorización de push:** no solicitada (no se hizo push ni commit).
+
+- **Fecha:** 2026-12-23 (continuación 4)
+- **Módulo/punto:** 1.1 (parcial), 2.5 (parcial backend)
+- **Qué se hizo:** Corregido `todus_gateway/web/router_messages.py`: ya no llama métodos inexistentes (`send_media/send_location/send_mention/send_reaction`) en `XmppSession`; construye extensiones XMPP mínimas y envía por `send_message`/`send_text`. Se aplica `reply_to_id` (extensión `todus:reply:n`) también en texto/media/ubicación/mención/reacción. Se valida que media incluya `media_du` y `media_url`. Limpieza lint en `router_media.py`.
+- **Archivos modificados:** `investigacion/todus_gateway/web/router_messages.py`, `investigacion/todus_gateway/web/router_media.py`, `modulos-pendientes.md`.
+- **Pruebas ejecutadas y resultado:** `python -m py_compile investigacion/todus_gateway/web/router_messages.py investigacion/todus_gateway/web/router_media.py investigacion/todus_gateway/main.py` OK. `python -m ruff check todus_gateway/web/router_messages.py todus_gateway/web/router_media.py` OK. Frontend: `npm run lint` OK, `npx tsc --noEmit` OK. No pruebas contra ToDus/S3 real; no tests automatizados.
+- **Bloqueos/limitaciones detectadas:** Falta validar formato real de extensiones media/reply en ToDus; sin cuenta/servicio real no se puede confirmar entrega. No se marcaron checkboxes.
+- **Autorización de push:** no solicitada (no se hizo push ni commit).

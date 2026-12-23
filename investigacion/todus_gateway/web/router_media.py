@@ -10,7 +10,7 @@ from pydantic import Field
 from ..config import get_settings
 from .dependencies import AccountContext, get_account
 from .dto import StrictModel
-from .errors import BadRequestError, RateLimited, UpstreamError
+from .errors import RateLimited, UpstreamError
 from .rate_limit import get_rate_limits
 
 router = APIRouter(prefix="/media", tags=["Web · Media"])

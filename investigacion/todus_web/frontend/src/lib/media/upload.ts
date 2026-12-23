@@ -40,13 +40,24 @@ export async function getMediaDownloadUrl(du: string, url: string): Promise<stri
   return response.getUrl;
 }
 
+export interface UploadMediaOptions {
+  headers?: Record<string, string>;
+  signal?: AbortSignal;
+  onProgress?: (percent: number) => void;
+  timeoutMs?: number;
+}
+
 /** Sube un archivo directamente a la URL prefirmada (PUT). */
 export async function uploadMediaFile(
   putUrl: string,
   file: File,
-  headers: Record<string, string> = {},
+  headersOrOptions: Record<string, string> | UploadMediaOptions = {},
 ): Promise<void> {
-  const timeoutMs = 300_000;
+  const options: UploadMediaOptions = 'signal' in headersOrOptions || 'onProgress' in headersOrOptions || 'headers' in headersOrOptions || 'timeoutMs' in headersOrOptions
+    ? (headersOrOptions as UploadMediaOptions)
+    : { headers: headersOrOptions as Record<string, string> };
+  const headers = options.headers ?? {};
+  const timeoutMs = options.timeoutMs ?? 300_000;
 
   const xhr = new XMLHttpRequest();
   xhr.open('PUT', putUrl, true);
@@ -59,6 +70,10 @@ export async function uploadMediaFile(
   if (file.type) xhr.setRequestHeader('Content-Type', file.type);
 
   const promise = new Promise<void>((resolve, reject) => {
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable || !options.onProgress) return;
+      options.onProgress(Math.round((event.loaded / event.total) * 100));
+    };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve();
@@ -68,17 +83,29 @@ export async function uploadMediaFile(
     };
     xhr.onerror = () => reject(new Error('Error de red al subir el archivo.'));
     xhr.ontimeout = () => reject(new Error('La subida tardó demasiado.'));
+    xhr.onabort = () => reject(new DOMException('Subida cancelada.', 'AbortError'));
   });
 
   const timeoutId = setTimeout(() => {
     xhr.abort();
   }, timeoutMs);
 
+  const onAbort = () => xhr.abort();
+  if (options.signal) {
+    if (options.signal.aborted) {
+      clearTimeout(timeoutId);
+      xhr.abort();
+      throw new DOMException('Subida cancelada.', 'AbortError');
+    }
+    options.signal.addEventListener('abort', onAbort, { once: true });
+  }
+
   try {
     xhr.send(file);
     await promise;
   } finally {
     clearTimeout(timeoutId);
+    options.signal?.removeEventListener('abort', onAbort);
   }
 }
 
