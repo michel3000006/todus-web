@@ -53,6 +53,18 @@ export function showNotification(
       badge: '/icons/icon.svg',
       ...options,
     });
+    notification.onclick = () => {
+      try {
+        window.focus();
+        const tag = notification.tag;
+        if (tag && tag.includes('@')) {
+          window.location.assign(`/chats/${encodeURIComponent(tag)}`);
+        }
+      } catch {
+        // ignore
+      }
+      notification.close();
+    };
     return notification;
   } catch (error) {
     logger.error('Error mostrando notificación', { error: String(error) });

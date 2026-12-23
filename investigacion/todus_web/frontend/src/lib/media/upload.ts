@@ -1,9 +1,8 @@
 /** Subida y descarga de multimedia mediante URLs prefirmadas del BFF. */
 import { apiRequest } from '@/lib/api/client';
 import { logger } from '@/lib/logger';
-import { MAX_FILE_SIZE } from './validate';
 
-const MEDIA_ENDPOINT = '/api/v1/media';
+const MEDIA_ENDPOINT = '/media';
 
 export interface MediaUploadResult {
   putUrl: string;
@@ -26,11 +25,10 @@ export async function getMediaUrls(
   persistent = true,
   server: string | null = null,
 ): Promise<MediaUploadResult> {
-  const response = await apiRequest<MediaUploadResult>(`${MEDIA_ENDPOINT}/put-url`, {
+  return apiRequest<MediaUploadResult>(`${MEDIA_ENDPOINT}/put-url`, {
     method: 'POST',
     body: { du, url, size, room, persistent, server: server ?? null, type: fileType },
   });
-  return response;
 }
 
 /** Resuelve una URL de descarga para un archivo multimedia. */
@@ -48,39 +46,32 @@ export async function uploadMediaFile(
   file: File,
   headers: Record<string, string> = {},
 ): Promise<void> {
-  const controller = new AbortController();
-  const timeoutMs = MAX_FILE_SIZE > 0 ? 300_000 : 60_000; // 5 min max
+  const timeoutMs = 300_000;
 
   const xhr = new XMLHttpRequest();
   xhr.open('PUT', putUrl, true);
-  xhr.withCredentials = true;
+  // S3 presigned URLs no deben llevar cookies de la app.
+  xhr.withCredentials = false;
 
-  // Aplicar cabeceras personalizadas
   for (const [key, value] of Object.entries(headers)) {
     xhr.setRequestHeader(key, value);
   }
-  xhr.setRequestHeader('Content-Type', file.type);
-  xhr.setRequestHeader('Content-Length', String(file.size));
+  if (file.type) xhr.setRequestHeader('Content-Type', file.type);
 
   const promise = new Promise<void>((resolve, reject) => {
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) {
         resolve();
       } else {
-        reject(new Error(`Upload falló con status ${xhr.status}`));
+        reject(new Error(`La subida falló (HTTP ${xhr.status}).`));
       }
     };
-    xhr.onerror = () => {
-      reject(new Error('Error de red al subir archivo'));
-    };
-    xhr.ontimeout = () => {
-      reject(new Error('Timeout al subir archivo'));
-    };
+    xhr.onerror = () => reject(new Error('Error de red al subir el archivo.'));
+    xhr.ontimeout = () => reject(new Error('La subida tardó demasiado.'));
   });
 
   const timeoutId = setTimeout(() => {
     xhr.abort();
-    controller.abort();
   }, timeoutMs);
 
   try {
@@ -103,11 +94,10 @@ export async function downloadAndCacheMedia(
     return cached;
   }
 
-  const response = await fetch(getUrl, { credentials: 'include' });
+  // URL prefirmada/remota: no enviar cookies de la app.
+  const response = await fetch(getUrl, { credentials: 'omit' });
   if (response.ok) {
-    // Clonar para guardar en caché y devolver original
-    const responseClone = response.clone();
-    await cache.put(getUrl, responseClone);
+    await cache.put(getUrl, response.clone());
   }
   return response;
 }

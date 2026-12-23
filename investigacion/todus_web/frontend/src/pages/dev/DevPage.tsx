@@ -17,7 +17,6 @@ const TABS: { key: TabKey; label: string; icon: React.ComponentType<{ size?: num
   { key: 'metrics', label: 'Métricas', icon: BarChart3 },
 ];
 
-// eslint-disable-next-line @typescript-eslint/consistent-indexed-object-style
 interface JsonData {
   [key: string]: unknown;
 }

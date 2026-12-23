@@ -9,6 +9,7 @@ import { useSessionStore } from '@/stores/session';
 import { SseClient } from '@/lib/realtime/sse';
 import { getSseEventHandler } from '@/lib/realtime/event-handler';
 import { getSseLeader } from '@/lib/realtime/leader';
+import { outboxWorker } from '@/lib/outbox/worker';
 import { logger } from '@/lib/logger';
 
 interface RealtimeState {
@@ -92,6 +93,7 @@ async function startRealtime(): Promise<void> {
   generation += 1;
   const myGeneration = generation;
   ensureHandlerRegistered();
+  outboxWorker.start();
 
   const leader = getSseLeader();
   const acquired = await leader.tryAcquire();
@@ -114,6 +116,7 @@ function stopRealtimeNow(): void {
   sseClient?.stop();
   sseClient = null;
   void getSseLeader().release();
+  outboxWorker.stop();
   setRealtimeState({ isConnected: false, isLeader: false });
 }
 

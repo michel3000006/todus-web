@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { PageBody, PageHeader } from '@/components/layout/page-header';
 import { Button } from '@/components/ui/button';
 import { Card, CardHeader } from '@/components/ui/card';
@@ -185,39 +186,58 @@ export default function SearchPage() {
                   {filteredResults.length} resultado{filteredResults.length !== 1 ? 's' : ''}
                 </p>
                 <div className="space-y-2">
-                  {filteredResults.map(r => (
-                    <div
-                      key={r.kind === 'contact' ? r.jid : (r.message?.id ?? r.timestamp ?? '')}
-                      className="flex items-start gap-3 p-3 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-2)] cursor-pointer transition-colors"
-                    >
-                      {r.kind === 'contact' ? (
-                        <Avatar
-                          url={r.avatar}
-                          name={r.title}
-                          jid={r.jid}
-                          size={32}
-                        />
-                      ) : (
-                        <div className="h-8 w-8 rounded-full bg-[var(--surface-2)] flex-shrink-0 flex items-center justify-center">
-                          <MessageCircle size={20} className="text-[var(--muted)]" />
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <p className="text-[13px] font-medium truncate">{r.title}</p>
-                        <p className="text-[11px] text-[var(--muted)] truncate">{r.subtitle}</p>
-                        {r.timestamp && (
-                          <p className="text-[10px] text-[var(--muted)] mt-0.5">
-                            {new Date(r.timestamp).toLocaleDateString('es-ES', {
-                              day: 'numeric',
-                              month: 'short',
-                              hour: '2-digit',
-                              minute: '2-digit',
-                            })}
-                          </p>
+                  {filteredResults.map(r => {
+                    const targetJid = r.jid ?? r.contact?.jid ?? r.message?.conversationJid;
+                    const href = targetJid ? `/chats/${encodeURIComponent(targetJid)}` : undefined;
+                    const content = (
+                      <>
+                        {r.kind === 'contact' ? (
+                          <Avatar
+                            url={r.avatar}
+                            name={r.title}
+                            jid={r.jid}
+                            size={32}
+                          />
+                        ) : (
+                          <div className="h-8 w-8 rounded-full bg-[var(--surface-2)] flex-shrink-0 flex items-center justify-center">
+                            <MessageCircle size={20} className="text-[var(--muted)]" />
+                          </div>
                         )}
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[13px] font-medium truncate">{r.title}</p>
+                          <p className="text-[11px] text-[var(--muted)] truncate">{r.subtitle}</p>
+                          {r.timestamp && (
+                            <p className="text-[10px] text-[var(--muted)] mt-0.5">
+                              {new Date(r.timestamp).toLocaleDateString('es-ES', {
+                                day: 'numeric',
+                                month: 'short',
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}
+                            </p>
+                          )}
+                        </div>
+                      </>
+                    );
+                    const className =
+                      'flex items-start gap-3 p-3 rounded-lg border border-[var(--border)] hover:bg-[var(--surface-2)] transition-colors';
+                    return href ? (
+                      <Link
+                        key={`${r.kind}-${r.jid ?? r.message?.id ?? r.timestamp ?? ''}`}
+                        to={href}
+                        className={className}
+                      >
+                        {content}
+                      </Link>
+                    ) : (
+                      <div
+                        key={`${r.kind}-${r.jid ?? r.message?.id ?? r.timestamp ?? ''}`}
+                        className={className}
+                      >
+                        {content}
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             </Card>

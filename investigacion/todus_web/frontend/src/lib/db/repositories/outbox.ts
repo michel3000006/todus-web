@@ -2,7 +2,11 @@ import { getDb } from '../open';
 import { dbEvents } from '../events';
 import type { OutboxRecord } from '../schema';
 
-export interface OutboxInput extends Omit<OutboxRecord, 'createdAt' | 'updatedAt'> {
+export interface OutboxInput extends Omit<OutboxRecord, 'createdAt' | 'updatedAt' | 'state' | 'attempts' | 'nextAttemptAt' | 'lastError'> {
+  state?: OutboxRecord['state'];
+  attempts?: number;
+  nextAttemptAt?: string;
+  lastError?: string | null;
   createdAt?: string;
   updatedAt?: string;
 }

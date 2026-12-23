@@ -35,7 +35,6 @@ export function Avatar({ name, jid, url, size = 40, className }: AvatarProps) {
 
   if (url && !failed) {
     return (
-      // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions
       <img
         src={url}
         alt={name ? `Avatar de ${name}` : 'Avatar'}

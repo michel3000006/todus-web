@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Store, ShoppingCart, Tag, User, Image, Mail } from 'lucide-react';
+import { Store, Tag, User, Image, Mail } from 'lucide-react';
 import { PageBody, PageHeader } from '@/components/layout/page-header';
 import { catalogApi } from '@/lib/api/catalog';
 import { logger } from '@/lib/logger';
 import { Button } from '@/components/ui/button';
+import { messageForError } from '@/lib/api/errors';
 import type { ProductDTO } from '@/lib/api/catalog';
 
 export default function ProductPage() {
@@ -19,21 +20,38 @@ export default function ProductPage() {
       setLoading(false);
       return;
     }
-    catalogApi.list(50, 0)
-      .then(res => {
-        const p = res.items.find(i => i.id === productId || i.todus_id === todusId);
-        if (p) {
-          setProduct(p);
-        } else {
-          setError('Producto no encontrado');
+
+    let cancelled = false;
+    const findProduct = async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        // El backend no expone detalle por ID; se busca paginando con límite acotado.
+        const limit = 100;
+        let offset = 0;
+        for (let page = 0; page < 10; page += 1) {
+          const res = await catalogApi.list(limit, offset);
+          const p = res.items.find(i => i.id === productId || i.todus_id === todusId);
+          if (p) {
+            if (!cancelled) setProduct(p);
+            return;
+          }
+          if (res.next_offset == null || res.items.length === 0) break;
+          offset = res.next_offset;
         }
-        setLoading(false);
-      })
-      .catch(err => {
+        if (!cancelled) setError('Producto no encontrado. Puede estar fuera de las primeras páginas del catálogo.');
+      } catch (err) {
         logger.error('Error cargando producto', { error: String(err) });
-        setError(String(err));
-        setLoading(false);
-      });
+        if (!cancelled) setError(messageForError(err));
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+
+    void findProduct();
+    return () => {
+      cancelled = true;
+    };
   }, [todusId, productId]);
 
   if (loading) {
@@ -135,21 +153,13 @@ export default function ProductPage() {
                 <span>Publicado en ToDus</span>
               </div>
             </div>
-            <Button
-              type="button"
-              variant="primary"
-              className="w-full"
-              onClick={() => {
-                // Aquí se integraría con el carrito de compras
-              }}
-            >
-              <ShoppingCart size={16} className="mr-2" />
-              Añadir al carrito
-            </Button>
+            <p className="rounded-lg border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-[12px] text-[var(--muted)]">
+              La compra/carrito no está disponible: este cliente solo soporta lectura del catálogo.
+            </p>
             <Button
               type="button"
               variant="secondary"
-              className="w-full mt-2"
+              className="w-full mt-3"
               onClick={() => window.history.back()}
             >
               Volver al catálogo

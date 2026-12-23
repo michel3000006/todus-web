@@ -37,6 +37,7 @@ from .web.router_dev import router as web_dev_router
 from .web.router_events import router as web_events_router
 from .web.router_groups import router as web_groups_router
 from .web.router_health import router as web_health_router
+from .web.router_media import router as web_media_router
 from .web.router_messages import router as web_messages_router
 from .web.router_near import router as web_near_router
 from .web.router_offline import router as web_offline_router
@@ -138,7 +139,7 @@ for router in xmpp_iq.ROUTERS:
     app.include_router(router)
 
 # BFF web para la SPA (cookie HttpOnly + CSRF; nunca expone el token ToDus).
-for _router in (web_health_router, web_auth_router, web_session_router, web_events_router, web_contacts_router, web_conversations_router, web_messages_router, web_offline_router, web_perfil_router, web_groups_router, web_privacy_router, web_status_router, web_blocks_router, web_catalog_router, web_certified_router, web_near_router, web_dev_router):
+for _router in (web_health_router, web_auth_router, web_session_router, web_events_router, web_contacts_router, web_conversations_router, web_messages_router, web_media_router, web_offline_router, web_perfil_router, web_groups_router, web_privacy_router, web_status_router, web_blocks_router, web_catalog_router, web_certified_router, web_near_router, web_dev_router):
     app.include_router(_router, prefix="/api/v1")
 
 

@@ -130,6 +130,9 @@ export interface MessageMetadata {
   zoom?: number;
   stickerPack?: string;
   stickerId?: string;
+  media_du?: string;
+  media_url?: string;
+  resolved_get_url?: string | null;
   json?: Record<string, unknown>;
 }
 
@@ -226,7 +229,11 @@ export type OutboxPayload =
   | { kind: 'text'; body: string; replyToId?: string }
   | {
       kind: 'image' | 'file' | 'audio' | 'voice' | 'video' | 'sticker';
-      attachment: unknown;
+      body?: string | null;
+      mediaDu: string;
+      mediaUrl: string;
+      caption?: string | null;
+      replyToId?: string;
     }
   | { kind: 'location'; lat: number; lon: number; zoom?: number }
   | { kind: 'reaction'; targetId: string; emoji: string }

@@ -94,6 +94,11 @@ export function isDeliveryState(value: string): value is DeliveryState {
 }
 
 export const messagesRepo = {
+  async getAll(): Promise<MessageRecord[]> {
+    const db = await getDb();
+    return db.getAll('messages');
+  },
+
   async get(id: string): Promise<MessageRecord | undefined> {
     const db = await getDb();
     return db.get('messages', id);
@@ -333,6 +338,12 @@ export const messagesRepo = {
     return [...map.values()].sort((a, b) =>
       compareMessages(b.lastMessage, a.lastMessage),
     );
+  },
+
+  async clear(): Promise<void> {
+    const db = await getDb();
+    await db.clear('messages');
+    dbEvents.emit('messages:deleted', { action: 'clear' });
   },
 };
 

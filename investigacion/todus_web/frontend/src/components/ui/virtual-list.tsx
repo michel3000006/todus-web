@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { useRef, useState, useCallback, useMemo } from 'react';
 
 interface VirtualListOptions<T> {

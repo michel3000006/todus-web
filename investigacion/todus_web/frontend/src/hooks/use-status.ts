@@ -18,12 +18,7 @@ export function useStatus() {
         logger.warn('Publicar estados no disponible (status_publish=false)');
         return null;
       }
-      try {
-        return await statusApi.publish(content);
-      } catch (error) {
-        logger.error('Error publicando estado', { error: String(error) });
-        return null;
-      }
+      return statusApi.publish(content);
     },
     [features.status_publish],
   );
@@ -34,13 +29,8 @@ export function useStatus() {
         logger.warn('Borrar estados no disponible (status_publish=false)');
         return false;
       }
-      try {
-        await statusApi.delete(statusId);
-        return true;
-      } catch (error) {
-        logger.error('Error borrando estado', { error: String(error) });
-        return false;
-      }
+      await statusApi.delete(statusId);
+      return true;
     },
     [features.status_publish],
   );
@@ -51,53 +41,24 @@ export function useStatus() {
         logger.warn('Leer estados no disponible (status_read=false)');
         return null;
       }
-      try {
-        return await statusApi.get(uid);
-      } catch (error) {
-        logger.error('Error obteniendo estado', { error: String(error) });
-        return null;
-      }
+      return statusApi.get(uid);
     },
     [features.status_read],
   );
 
-  const followGet = useCallback(
-    async (uid: string): Promise<StatusFollowResponse | null> => {
-      try {
-        return await statusApi.followGet(uid);
-      } catch (error) {
-        logger.error('Error obteniendo seguimiento', { error: String(error) });
-        return null;
-      }
-    },
-    [],
-  );
+  const followGet = useCallback(async (uid: string): Promise<StatusFollowResponse | null> => {
+    return statusApi.followGet(uid);
+  }, []);
 
-  const follow = useCallback(
-    async (uid: string): Promise<boolean> => {
-      try {
-        await statusApi.follow(uid);
-        return true;
-      } catch (error) {
-        logger.error('Error siguiendo usuario', { error: String(error) });
-        return false;
-      }
-    },
-    [],
-  );
+  const follow = useCallback(async (uid: string): Promise<boolean> => {
+    await statusApi.follow(uid);
+    return true;
+  }, []);
 
-  const unfollow = useCallback(
-    async (uid: string): Promise<boolean> => {
-      try {
-        await statusApi.unfollow(uid);
-        return true;
-      } catch (error) {
-        logger.error('Error dejando de seguir usuario', { error: String(error) });
-        return false;
-      }
-    },
-    [],
-  );
+  const unfollow = useCallback(async (uid: string): Promise<boolean> => {
+    await statusApi.unfollow(uid);
+    return true;
+  }, []);
 
   return {
     features,
